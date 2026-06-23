@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>バイタルサイン 正常値 早見表</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <div class="max-w-3xl mx-auto px-4 py-8">
+    <h1 class="text-2xl font-bold text-gray-800 mb-1">バイタルサイン 正常値 早見表</h1>
+    <p class="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded px-3 py-2 mb-6">
+      ⚠️ 本ツールは娯楽・参考目的のみです。医療助言ではありません。受診判断は必ず医師へご相談ください。
+    </p>
+
+    <!-- 年齢グループ選択 -->
+    <div class="mb-6">
+      <label for="ageGroup" class="block text-sm font-semibold text-gray-700 mb-1">年齢グループを選択</label>
+      <select id="ageGroup" class="border border-gray-300 rounded px-3 py-2 bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400" onchange="renderAll()">
+        <option value="infant">乳幼児（0〜2歳）</option>
+        <option value="child">小児（3〜12歳）</option>
+        <option value="teen">青年（13〜17歳）</option>
+        <option value="adult" selected>成人（18〜64歳）</option>
+        <option value="elderly">高齢者（65歳以上）</option>
+      </select>
+    </div>
+
+    <!-- タブ -->
+    <div class="flex gap-1 mb-4 flex-wrap" role="tablist">
+      <button role="tab" aria-selected="true" aria-controls="panel-bp" id="tab-bp"
+        class="tab-btn px-4 py-2 rounded-t font-semibold text-sm bg-blue-600 text-white focus:outline-none focus:ring-2 focus:ring-blue-400"
+        onclick="switchTab('bp')">血圧</button>
+      <button role="tab" aria-selected="false" aria-controls="panel-hr" id="tab-hr"
+        class="tab-btn px-4 py-2 rounded-t font-semibold text-sm bg-gray-200 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-400"
+        onclick="switchTab('hr')">心拍数</button>
+      <button role="tab" aria-selected="false" aria-controls="panel-temp" id="tab-temp"
+        class="tab-btn px-4 py-2 rounded-t font-semibold text-sm bg-gray-200 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-400"
+        onclick="switchTab('temp')">体温</button>
+      <button role="tab" aria-selected="false" aria-controls="panel-rr" id="tab-rr"
+        class="tab-btn px-4 py-2 rounded-t font-semibold text-sm bg-gray-200 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-400"
+        onclick="switchTab('rr')">呼吸数</button>
+      <button role="tab" aria-selected="false" aria-controls="panel-spo2" id="tab-spo2"
+        class="tab-btn px-4 py-2 rounded-t font-semibold text-sm bg-gray-200 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-400"
+        onclick="switchTab('spo2')">SpO₂</button>
+    </div>
+
+    <!-- パネルコンテナ -->
+    <div class="bg-white border border-gray-200 rounded-b rounded-tr p-5 shadow-sm">
+      <!-- 血圧 -->
+      <div id="panel-bp" role="tabpanel" aria-labelledby="tab-bp">
+        <h2 class="text-lg font-bold text-gray-800 mb-3">血圧（mmHg）</h2>
+        <div id="bp-normal-range" class="text-sm text-gray-600 mb-4 bg-blue-50 rounded p-3"></div>
+        <div class="grid grid-cols-2 gap-3 mb-4">
+          <div>
+            <label for="bp-sys" class="block text-sm font-semibold text-gray-700 mb-1">収縮期（上） mmHg</label>
+            <input id="bp-sys" type="number" min="50" max="250" placeholder="例: 120"
+              class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+              oninput="judgeVital()" />
+          </div>
+          <div>
+            <label for="bp-dia" class="block text-sm font-semibold text-gray-700 mb-1">拡張期（下） mmHg</label>
+            <input id="bp-dia" type="number" min="30" max="150" placeholder="例: 80"
+              class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+              oninput="judgeVital()" />
+          </div>
+        </div>
+        <div id="bp-result" class="text-sm font-semibold rounded px-3 py-2 hidden"></div>
+      </div>
+
+      <!-- 心拍数 -->
+      <div id="panel-hr" role="tabpanel" aria-labelledby="tab-hr" class="hidden">
+        <h2 class="text-lg font-bold text-gray-800 mb-3">心拍数（回/分）</h2>
+        <div id="hr-normal-range" class="text-sm text-gray-600 mb-4 bg-blue-50 rounded p-3"></div>
+        <div class="mb-4">
+          <label for="hr-val" class="block text-sm font-semibold text-gray-700 mb-1">心拍数（回/分）</label>
+          <input id="hr-val" type="number" min="20" max="250" placeholder="例: 72"
+            class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+            oninput="judgeVital()" />
+        </div>
+        <div id="hr-result" class="text-sm font-semibold rounded px-3 py-2 hidden"></div>
+      </div>
+
+      <!-- 体温 -->
+      <div id="panel-temp" role="tabpanel" aria-labelledby="tab-temp" class="hidden">
+        <h2 class="text-lg font-bold text-gray-800 mb-3">体温（℃）</h2>
+        <div id="temp-normal-range" class="text-sm text-gray-600 mb-4 bg-blue-50 rounded p-3"></div>
+        <div class="mb-4">
+          <label for="temp-val" class="block text-sm font-semibold text-gray-700 mb-1">体温（℃）</label>
+          <input id="temp-val" type="number" min="34" max="42" step="0.1" placeholder="例: 36.5"
+            class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+            oninput="judgeVital()" />
+        </div>
+        <div id="temp-result" class="text-sm font-semibold rounded px-3 py-2 hidden"></div>
+      </div>
+
+      <!-- 呼吸数 -->
+      <div id="panel-rr" role="tabpanel" aria-labelledby="tab-rr" class="hidden">
+        <h2 class="text-lg font-bold text-gray-800 mb-3">呼吸数（回/分）</h2>
+        <div id="rr-normal-range" class="text-sm text-gray-600 mb-4 bg-blue-50 rounded p-3"></div>
+        <div class="mb-4">
+          <label for="rr-val" class="block text-sm font-semibold text-gray-700 mb-1">呼吸数（回/分）</label>
+          <input id="rr-val" type="number" min="5" max="60" placeholder="例: 16"
+            class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+            oninput="judgeVital()" />
+        </div>
+        <div id="rr-result" class="text-sm font-semibold rounded px-3 py-2 hidden"></div>
+      </div>
+
+      <!-- SpO2 -->
+      <div id="panel-spo2" role="tabpanel" aria-labelledby="tab-spo2" class="hidden">
+        <h2 class="text-lg font-bold text-gray-800 mb-3">SpO₂（経皮的酸素飽和度）</h2>
+        <div id="spo2-normal-range" class="text-sm text-gray-600 mb-4 bg-blue-50 rounded p-3"></div>
+        <div class="mb-4">
+          <label for="spo2-val" class="block text-sm font-semibold text-gray-700 mb-1">SpO₂（%）</label>
+          <input id="spo2-val" type="number" min="70" max="100" placeholder="例: 98"
+            class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+            oninput="judgeVital()" />
+        </div>
+        <div id="spo2-result" class="text-sm font-semibold rounded px-3 py-2 hidden"></div>
+      </div>
+    </div>
+
+    <!-- 入力値リセット -->
+    <div class="mt-4 flex justify-end">
+      <button onclick="resetInputs()" class="text-sm text-gray-500 underline hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-400 rounded"
+        aria-label="入力値をリセット">入力値をリセット</button>
+    </div>
+
+    <!-- 保存された値の表示 -->
+    <div id="saved-section" class="mt-6 hidden">
+      <h2 class="text-sm font-semibold text-gray-600 mb-2">最後に保存した値</h2>
+      <div id="saved-display" class="text-sm text-gray-700 bg-gray-100 rounded px-3 py-2"></div>
+    </div>
+
+    <footer class="mt-8 text-xs text-gray-400 text-center">
+      参考値: WHO・一般医学文献（個人差あり）／本ツールは医療助言ではありません
+    </footer>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'app-factory-vital-signs-normal-range-v1';
+
+    // 正常範囲データ（WHO・一般医学参考値）
+    const VITALS = {
+      infant: {
+        bp: { sys: [70, 90], dia: [45, 60], note: '測定は小児科専門機器推奨' },
+        hr: { min: 100, max: 160, note: '睡眠中は低下' },
+        temp: { min: 36.5, max: 37.5, note: '腋窩温' },
+        rr: { min: 30, max: 60, note: '1分間測定' },
+        spo2: { min: 95, max: 100, note: '健常乳幼児' },
+      },
+      child: {
+        bp: { sys: [80, 110], dia: [50, 70], note: '' },
+        hr: { min: 70, max: 120, note: '安静時' },
+        temp: { min: 36.5, max: 37.5, note: '腋窩温' },
+        rr: { min: 18, max: 30, note: '安静時' },
+        spo2: { min: 95, max: 100, note: '健常小児' },
+      },
+      teen: {
+        bp: { sys: [90, 120], dia: [60, 80], note: '' },
+        hr: { min: 60, max: 100, note: '安静時' },
+        temp: { min: 36.0, max: 37.5, note: '腋窩温' },
+        rr: { min: 12, max: 20, note: '安静時' },
+        spo2: { min: 95, max: 100, note: '健常青年' },
+      },
+      adult: {
+        bp: { sys: [90, 120], dia: [60, 80], note: '収縮期120未満・拡張期80未満が正常（JNC/WHO基準）' },
+        hr: { min: 60, max: 100, note: '安静時。アスリートは40台もあり' },
+        temp: { min: 36.0, max: 37.4, note: '腋窩温。37.5以上は微熱' },
+        rr: { min: 12, max: 20, note: '安静時1分間' },
+        spo2: { min: 96, max: 100, note: '95%以下は医療機関受診推奨' },
+      },
+      elderly: {
+        bp: { sys: [90, 130], dia: [60, 85], note: '高齢者は若干高め許容。140/90以上は医師相談' },
+        hr: { min: 60, max: 100, note: '安静時。薬剤の影響に注意' },
+        temp: { min: 35.5, max: 37.2, note: '高齢者は低め傾向。37.5以上は発熱' },
+        rr: { min: 12, max: 20, note: '安静時' },
+        spo2: { min: 95, max: 100, note: '94%以下は医療機関受診推奨' },
+      },
+    };
+
+    let currentTab = 'bp';
+
+    function getAge() {
+      return document.getElementById('ageGroup').value;
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['bp','hr','temp','rr','spo2'].forEach(t => {
+        const panel = document.getElementById('panel-' + t);
+        const btn = document.getElementById('tab-' + t);
+        if (t === tab) {
+          panel.classList.remove('hidden');
+          btn.classList.remove('bg-gray-200','text-gray-700');
+          btn.classList.add('bg-blue-600','text-white');
+          btn.setAttribute('aria-selected','true');
+        } else {
+          panel.classList.add('hidden');
+          btn.classList.remove('bg-blue-600','text-white');
+          btn.classList.add('bg-gray-200','text-gray-700');
+          btn.setAttribute('aria-selected','false');
+        }
+      });
+      renderRanges();
+      judgeVital();
+    }
+
+    function renderRanges() {
+      const age = getAge();
+      const v = VITALS[age];
+
+      document.getElementById('bp-normal-range').innerHTML =
+        `<strong>正常範囲</strong>: 収縮期 ${v.bp.sys[0]}〜${v.bp.sys[1]} mmHg ／ 拡張期 ${v.bp.dia[0]}〜${v.bp.dia[1]} mmHg${v.bp.note ? ' <br><span class="text-xs text-gray-500">※ ' + v.bp.note + '</span>' : ''}`;
+      document.getElementById('hr-normal-range').innerHTML =
+        `<strong>正常範囲</strong>: ${v.hr.min}〜${v.hr.max} 回/分${v.hr.note ? ' <br><span class="text-xs text-gray-500">※ ' + v.hr.note + '</span>' : ''}`;
+      document.getElementById('temp-normal-range').innerHTML =
+        `<strong>正常範囲</strong>: ${v.temp.min}〜${v.temp.max} ℃${v.temp.note ? ' <br><span class="text-xs text-gray-500">※ ' + v.temp.note + '</span>' : ''}`;
+      document.getElementById('rr-normal-range').innerHTML =
+        `<strong>正常範囲</strong>: ${v.rr.min}〜${v.rr.max} 回/分${v.rr.note ? ' <br><span class="text-xs text-gray-500">※ ' + v.rr.note + '</span>' : ''}`;
+      document.getElementById('spo2-normal-range').innerHTML =
+        `<strong>正常範囲</strong>: ${v.spo2.min}〜${v.spo2.max} %${v.spo2.note ? ' <br><span class="text-xs text-gray-500">※ ' + v.spo2.note + '</span>' : ''}`;
+    }
+
+    function showResult(id, inRange, msg) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden','bg-green-100','text-green-800','bg-red-100','text-red-800','bg-yellow-100','text-yellow-800');
+      if (inRange === true) {
+        el.classList.add('bg-green-100','text-green-800');
+        el.textContent = '✅ ' + msg;
+      } else if (inRange === false) {
+        el.classList.add('bg-red-100','text-red-800');
+        el.textContent = '⚠️ ' + msg;
+      } else {
+        el.classList.add('bg-yellow-100','text-yellow-800');
+        el.textContent = msg;
+      }
+    }
+
+    function judgeVital() {
+      const age = getAge();
+      const v = VITALS[age];
+      saveInputs();
+
+      // 血圧
+      const sys = parseFloat(document.getElementById('bp-sys').value);
+      const dia = parseFloat(document.getElementById('bp-dia').value);
+      if (!isNaN(sys) && !isNaN(dia)) {
+        const okSys = sys >= v.bp.sys[0] && sys <= v.bp.sys[1];
+        const okDia = dia >= v.bp.dia[0] && dia <= v.bp.dia[1];
+        if (okSys && okDia) {
+          showResult('bp-result', true, `収縮期 ${sys} / 拡張期 ${dia} mmHg — 正常範囲内です`);
+        } else {
+          let detail = [];
+          if (!okSys) detail.push(`収縮期 ${sys} が範囲外（${v.bp.sys[0]}〜${v.bp.sys[1]}）`);
+          if (!okDia) detail.push(`拡張期 ${dia} が範囲外（${v.bp.dia[0]}〜${v.bp.dia[1]}）`);
+          showResult('bp-result', false, detail.join(' / ') + ' — 医師に相談を検討してください');
+        }
+      } else {
+        document.getElementById('bp-result').classList.add('hidden');
+      }
+
+      // 心拍数
+      const hr = parseFloat(document.getElementById('hr-val').value);
+      if (!isNaN(hr)) {
+        const ok = hr >= v.hr.min && hr <= v.hr.max;
+        showResult('hr-result', ok,
+          ok ? `${hr} 回/分 — 正常範囲内です` : `${hr} 回/分 — 範囲外（${v.hr.min}〜${v.hr.max}）— 医師に相談を検討してください`);
+      } else {
+        document.getElementById('hr-result').classList.add('hidden');
+      }
+
+      // 体温
+      const temp = parseFloat(document.getElementById('temp-val').value);
+      if (!isNaN(temp)) {
+        const ok = temp >= v.temp.min && temp <= v.temp.max;
+        showResult('temp-result', ok,
+          ok ? `${temp} ℃ — 正常範囲内です` : `${temp} ℃ — 範囲外（${v.temp.min}〜${v.temp.max}）— 医師に相談を検討してください`);
+      } else {
+        document.getElementById('temp-result').classList.add('hidden');
+      }
+
+      // 呼吸数
+      const rr = parseFloat(document.getElementById('rr-val').value);
+      if (!isNaN(rr)) {
+        const ok = rr >= v.rr.min && rr <= v.rr.max;
+        showResult('rr-result', ok,
+          ok ? `${rr} 回/分 — 正常範囲内です` : `${rr} 回/分 — 範囲外（${v.rr.min}〜${v.rr.max}）— 医師に相談を検討してください`);
+      } else {
+        document.getElementById('rr-result').classList.add('hidden');
+      }
+
+      // SpO2
+      const spo2 = parseFloat(document.getElementById('spo2-val').value);
+      if (!isNaN(spo2)) {
+        const ok = spo2 >= v.spo2.min && spo2 <= v.spo2.max;
+        showResult('spo2-result', ok,
+          ok ? `${spo2} % — 正常範囲内です` : `${spo2} % — 範囲外（${v.spo2.min}〜${v.spo2.max}）— 医師に相談を検討してください`);
+      } else {
+        document.getElementById('spo2-result').classList.add('hidden');
+      }
+    }
+
+    function saveInputs() {
+      const data = {
+        ageGroup: document.getElementById('ageGroup').value,
+        bpSys: document.getElementById('bp-sys').value,
+        bpDia: document.getElementById('bp-dia').value,
+        hr: document.getElementById('hr-val').value,
+        temp: document.getElementById('temp-val').value,
+        rr: document.getElementById('rr-val').value,
+        spo2: document.getElementById('spo2-val').value,
+        savedAt: new Date().toLocaleString('ja-JP'),
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      showSaved(data);
+    }
+
+    function showSaved(data) {
+      const sec = document.getElementById('saved-section');
+      const disp = document.getElementById('saved-display');
+      const parts = [];
+      if (data.bpSys || data.bpDia) parts.push(`血圧: ${data.bpSys||'?'}/${data.bpDia||'?'} mmHg`);
+      if (data.hr) parts.push(`心拍: ${data.hr} 回/分`);
+      if (data.temp) parts.push(`体温: ${data.temp} ℃`);
+      if (data.rr) parts.push(`呼吸: ${data.rr} 回/分`);
+      if (data.spo2) parts.push(`SpO₂: ${data.spo2} %`);
+      if (parts.length > 0) {
+        disp.textContent = parts.join(' ／ ') + `（${data.savedAt}）`;
+        sec.classList.remove('hidden');
+      }
+    }
+
+    function resetInputs() {
+      ['bp-sys','bp-dia','hr-val','temp-val','rr-val','spo2-val'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      ['bp-result','hr-result','temp-result','rr-result','spo2-result'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      localStorage.removeItem(STORAGE_KEY);
+      document.getElementById('saved-section').classList.add('hidden');
+    }
+
+    function renderAll() {
+      renderRanges();
+      judgeVital();
+    }
+
+    // 初期化
+    (function init() {
+      renderRanges();
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const data = JSON.parse(saved);
+          document.getElementById('ageGroup').value = data.ageGroup || 'adult';
+          document.getElementById('bp-sys').value = data.bpSys || '';
+          document.getElementById('bp-dia').value = data.bpDia || '';
+          document.getElementById('hr-val').value = data.hr || '';
+          document.getElementById('temp-val').value = data.temp || '';
+          document.getElementById('rr-val').value = data.rr || '';
+          document.getElementById('spo2-val').value = data.spo2 || '';
+          renderRanges();
+          judgeVital();
+          showSaved(data);
+        } catch(e) {}
+      }
+    })();
+  </script>
+</body>
+</html>
